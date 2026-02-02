@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>📚 Study Planner Cute</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap');
+
+body{
+  font-family:'Fredoka',cursive;
+  background:linear-gradient(270deg,#ffd6e8,#e7ddff,#dff5ea,#fff2cc);
+  background-size:800% 800%;
+  animation:bg 16s ease infinite;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  margin:0;
+}
+@keyframes bg{
+  0%{background-position:0%}
+  50%{background-position:100%}
+  100%{background-position:0%}
+}
+
+.app{
+  width:430px;
+  background:#fff;
+  border-radius:28px;
+  box-shadow:0 15px 40px rgba(0,0,0,.2);
+  overflow:hidden;
+}
+
+header{
+  background:#f2c6de;
+  padding:16px;
+  text-align:center;
+}
+
+.page{display:none;padding:16px}
+.page.active{display:block;animation:slide .35s ease}
+@keyframes slide{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:none}
+}
+
+button{
+  width:100%;
+  padding:10px;
+  margin:6px 0;
+  border:none;
+  border-radius:18px;
+  background:#9ad0ec;
+  font-size:14px;
+  cursor:pointer;
+  transition:.2s;
+}
+button:hover{transform:scale(1.04)}
+button.small{width:auto;padding:6px 12px}
+
+input,select{
+  width:100%;
+  padding:8px;
+  margin:4px 0;
+  border-radius:14px;
+  border:1px solid #ccc;
+  font-family:'Fredoka',cursive;
+}
+
+/* Task Card */
+.task{
+  background:#f4f7ff;
+  padding:10px;
+  border-radius:18px;
+  margin:8px 0;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  animation:pop .35s ease;
+  transition:.2s;
+}
+.task:hover{
+  transform:rotate(-1deg) scale(1.03);
+}
+@keyframes pop{
+  0%{transform:scale(.85);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+.task.done{
+  text-decoration:line-through;
+  opacity:.55;
+  animation:done .4s ease;
+}
+@keyframes done{
+  0%{transform:scale(1.15)}
+  100%{transform:scale(1)}
+}
+
+/* Celebration */
+.celebrate{
+  position:fixed;
+  inset:0;
+  background:rgba(255,255,255,.85);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:999;
+}
+.character{
+  font-size:90px;
+  animation:float 2s ease-in-out infinite;
+}
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-14px)}
+}
+.sparkle{
+  font-size:26px;
+  animation:sparkle 1.2s infinite;
+}
+@keyframes sparkle{
+  0%{opacity:0}
+  50%{opacity:1}
+  100%{opacity:0}
+}
+
+h4{margin-top:14px}
+.navRow{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <h2>📚 Study Planner</h2>
+</header>
+
+<div id="menu" class="page active">
+  <button onclick="show('tasks')">📋 Tasks</button>
+  <button onclick="show('stats')">⭐ Progress</button>
+</div>
+
+<div id="tasks" class="page">
+  <h3>➕ Add Task</h3>
+  <input id="title" placeholder="Task title">
+  <input id="date" type="date">
+  <input id="time" type="time">
+  <button onclick="addTask()">Add Task</button>
+
+  <h4>📍 Today</h4>
+  <div id="todayList"></div>
+
+  <h4>🗓 Week</h4>
+  <div class="navRow">
+    <button class="small" onclick="changeWeek(-1)">⬅</button>
+    <span id="weekLabel"></span>
+    <button class="small" onclick="changeWeek(1)">➡</button>
+  </div>
+  <div id="weekList"></div>
+
+  <h4>📆 Month</h4>
+  <select id="monthSelect" onchange="renderTasks()"></select>
+  <div id="monthList"></div>
+
+  <button class="small" onclick="show('menu')">⬅</button>
+</div>
+
+<div id="stats" class="page">
+  <h3>⭐ Progress</h3>
+  <p>XP: <span id="xp">0</span></p>
+  <p>🔥 Streak: <span id="streak">0</span></p>
+  <button class="small" onclick="show('menu')">⬅</button>
+</div>
+
+</div>
+
+<div id="celebrate" class="celebrate" style="display:none">
+  <div class="sparkle">✨ ⭐ ✨</div>
+  <div class="character">🐰💖</div>
+  <h2 id="celebrateText">Great Job!</h2>
+  <div class="sparkle">✨ ⭐ ✨</div>
+</div>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem('tasks')||'[]');
+let xp=+localStorage.getItem('xp')||0;
+let streak=+localStorage.getItem('streak')||0;
+let weekOffset=0;
+
+/* Navigation */
+function show(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='tasks') renderTasks();
+  if(id==='stats') renderStats();
+}
+
+/* Celebration */
+const celebrateDiv=document.getElementById('celebrate');
+function celebrate(msg){
+  celebrateText.innerText=msg;
+  celebrateDiv.style.display='flex';
+  setTimeout(()=>celebrateDiv.style.display='none',1400);
+}
+
+/* Add Task */
+function addTask(){
+  if(!title.value||!date.value) return;
+  tasks.push({title:title.value,date:date.value,time:time.value||null,done:false});
+  localStorage.setItem('tasks',JSON.stringify(tasks));
+  title.value=date.value=time.value='';
+  renderTasks();
+}
+
+/* Toggle */
+function toggle(i){
+  if(!tasks[i].done){xp+=10;streak++;celebrate("Great Job 🎉")}
+  tasks[i].done=!tasks[i].done;
+  localStorage.setItem('tasks',JSON.stringify(tasks));
+  localStorage.setItem('xp',xp);
+  localStorage.setItem('streak',streak);
+  renderTasks();
+}
+
+/* Date Helpers */
+function sameDay(a,b){return a.toDateString()===b.toDateString()}
+function weekRange(offset){
+  const now=new Date();
+  now.setDate(now.getDate()+offset*7);
+  const start=new Date(now); start.setDate(now.getDate()-now.getDay());
+  const end=new Date(start); end.setDate(start.getDate()+6);
+  return {start,end};
+}
+
+/* Render */
+function renderTasks(){
+  todayList.innerHTML=weekList.innerHTML=monthList.innerHTML='';
+  const today=new Date();
+  const {start,end}=weekRange(weekOffset);
+  weekLabel.innerText=`${start.toLocaleDateString()} - ${end.toLocaleDateString()}`;
+
+  const monthValue=monthSelect.value || `${today.getFullYear()}-${today.getMonth()}`;
+  tasks.forEach((t,i)=>{
+    const d=new Date(t.date);
+    const card=`
+    <div class="task ${t.done?'done':''}">
+      <div><b>${t.title}</b><br><small>${t.date} ${t.time?'⏰ '+t.time:''}</small></div>
+      <button class="small" onclick="toggle(${i})">✔</button>
+    </div>`;
+    if(sameDay(d,today)) todayList.innerHTML+=card;
+    if(d>=start&&d<=end) weekList.innerHTML+=card;
+    if(`${d.getFullYear()}-${d.getMonth()}`===monthValue) monthList.innerHTML+=card;
+  });
+}
+
+/* Week Nav */
+function changeWeek(n){weekOffset+=n;renderTasks()}
+
+/* Month Select */
+(function(){
+  const m=document.getElementById('monthSelect');
+  const now=new Date();
+  for(let i=-3;i<=6;i++){
+    const d=new Date(now.getFullYear(),now.getMonth()+i,1);
+    const opt=document.createElement('option');
+    opt.value=`${d.getFullYear()}-${d.getMonth()}`;
+    opt.text=d.toLocaleString('default',{month:'long',year:'numeric'});
+    if(i===0) opt.selected=true;
+    m.appendChild(opt);
+  }
+})();
+
+/* Stats */
+function renderStats(){
+  xpEl.innerText=xp;
+  streakEl.innerText=streak;
+}
+const xpEl=document.getElementById('xp');
+const streakEl=document.getElementById('streak');
+</script>
+</body>
+</html>
